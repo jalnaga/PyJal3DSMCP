@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyjal3dsmcp"
-version = "2.2.0"
+version = "2.3.0"
 description = "PyJal3DSMCP: Upstream 3dsmax-mcp MCP server plus DLEL library tools for registered Python libraries"
 readme = "README.md"
 license = { file = "LICENSE" }
