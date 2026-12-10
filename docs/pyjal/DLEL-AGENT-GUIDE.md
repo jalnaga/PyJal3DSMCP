@@ -7,7 +7,7 @@
 1. 사용자가 지정한 3ds Max 인스턴스를 확인하고 PID를 정합니다. 임의로 다른 인스턴스로 전환하지 않습니다.
 2. `library_attach(expected_pid=PID)`로 연결 상태를 조사합니다. 한 번의 읽기 전용 요청으로 `sys.path`, `sys.modules`, 로드 파일 시각을 읽으며 import와 경로 변경은 하지 않습니다. 신뢰 루트 라이브러리를 재색인하고 에이전트 표면을 자동 등록합니다. 신뢰 루트·프로필 라이브러리만 이 인스턴스에서 자동 활성화합니다.
 3. `library_search(query="agentapi <검색어>")`로 검색하고 `library_describe(api_id=...)`로 서명·docstring·소스·접근 경로·revision을 읽습니다. 적합한 에이전트 함수가 있으면 우선 사용합니다.
-4. `library_execute`에 정확한 라이브러리 ID, PID, `expected_source_revision`, 호출을 구별할 `operation_id`, 짧은 Python 코드를 전달합니다. JSON으로 표현 가능한 반환값을 `result`에 대입합니다. `operation_id`는 추적용이며 중복 실행을 막지 않습니다.
+4. `library_execute`에 정확한 라이브러리 ID, PID, `expected_source_revision`, 호출을 구별할 `operation_id`, 짧은 Python 코드를 전달합니다. JSON으로 표현 가능한 반환값을 `result`에 대입합니다. 같은 Max 인스턴스와 라이브러리에서 이미 접수한 `operation_id`는 다시 실행되지 않습니다.
 
 `library_attach`, `library_scan`, `library_probe`, `library_execute`는 Python bridge를 사용하므로 `safe_mode=false`가 필요합니다. 설정은 사용자에게 확인하며 자동으로 바꾸지 않습니다. PID와 프로세스 시작 시각을 함께 확인하므로 Max를 다시 시작하면 새 인스턴스로 취급합니다.
 

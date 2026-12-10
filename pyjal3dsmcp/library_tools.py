@@ -237,8 +237,9 @@ def library_execute(
     library_probe(mode="import"), then the code runs once in a fresh namespace on Max's main thread with
     undo, like execute_python (assign `result` to return a JSON-compatible value). Requires bridge
     safe_mode=false. A failed or lost call is never resent: after REQUEST_OUTCOME_UNKNOWN, MAX_BUSY or
-    BLOCKED_BY_DIALOG inspect the scene before retrying. operation_id is a tracing label recorded in
-    library_list; it does not prevent duplicate runs. One managed call runs per Max instance at a time.
+    BLOCKED_BY_DIALOG inspect the scene before deciding on a new operation. An operation_id is accepted once
+    per library and Max instance. A repeated ID is rejected with DUPLICATE_OPERATION. One managed call
+    runs per Max instance at a time.
     On PYTHON_ERROR, when the raised exception has a str code attribute, error.details.agent_error also
     holds {code, message, details}; classify the failure by it before reading the traceback.
     Errors: LIBRARY_DISABLED, LIBRARY_NOT_APPROVED, LIBRARY_PRECONDITION_UNMET, LIBRARY_STALE,

@@ -4,23 +4,24 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyjal3dsmcp"
-version = "2.3.0"
-description = "PyJal3DSMCP: Upstream 3dsmax-mcp MCP server plus DLEL library tools for registered Python libraries"
+version = "3.0.0"
+description = "PyJal3DSMCP: 3ds Max command discovery, visual review and managed team libraries"
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 keywords = ["3dsmax", "3ds-max", "autodesk", "mcp", "model-context-protocol", "pyjal"]
 classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Operating System :: Microsoft :: Windows",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
 ]
 
 dependencies = [
     "tomlkit>=0.13",
-    "3dsmax-mcp @ git+https://github.com/cl0nazepamm/3dsmax-mcp@a861e620099a69b2a30270ec2305335094144400",
+    "mcp>=1.0,<2.0",
+    "pillow>=10.0",
 ]
 
 [project.urls]
@@ -37,15 +38,18 @@ pyjal3dsmcp-uninstall = "pyjal3dsmcp.installer:uninstall_main"
 [tool.hatch.build.hooks.custom]
 path = "pyjal3dsmcp/build_hook.py"
 
-[tool.hatch.metadata]
-allow-direct-references = true
-
 [tool.hatch.build.targets.wheel]
-packages = ["pyjal3dsmcp", "pyjal_extensions"]
+packages = ["pyjal3dsmcp", "pyjal_extensions", "maxmcp"]
 
+# 에이전트 가이드(resource://pyjal3dsmcp/agent-guide): 서버가 패키지 안 사본을 저장소 docs/보다 먼저 찾는다.
 [tool.hatch.build.targets.wheel.force-include]
+"THIRD_PARTY_NOTICES" = "maxmcp/THIRD_PARTY_NOTICES"
+"native/third_party/nanobind/LICENSE" = "maxmcp/licenses/nanobind/LICENSE.nanobind"
+"native/third_party/nlohmann/LICENSE.MIT" = "maxmcp/licenses/nlohmann/LICENSE.MIT"
 "docs/pyjal/examples/pyjal3dsmcp-team.example.toml" = "pyjal3dsmcp/docs/pyjal3dsmcp-team.example.toml"
 "docs/pyjal/DLEL-AGENT-GUIDE.md" = "pyjal3dsmcp/docs/DLEL-AGENT-GUIDE.md"
 
+# sdist에는 배포에 필요한 파일만 싣는다. 하네스·계획·테스트·내부 문서는 넣지 않는다(자동 포함: pyproject.toml·PKG-INFO·.gitignore).
+# 에이전트 가이드는 wheel force-include의 원본이라 sdist에서 wheel을 다시 빌드하려면 필요하다.
 [tool.hatch.build.targets.sdist]
-only-include = ["docs/pyjal/examples/pyjal3dsmcp-team.example.toml", "pyjal3dsmcp", "pyjal_extensions", "docs/pyjal/DLEL-AGENT-GUIDE.md", "README.md", "LICENSE"]
+only-include = ["docs/pyjal/examples/pyjal3dsmcp-team.example.toml", "pyjal3dsmcp", "pyjal_extensions", "maxmcp", "native", "docs/pyjal/DLEL-AGENT-GUIDE.md", "README.md", "LICENSE", "THIRD_PARTY_NOTICES"]

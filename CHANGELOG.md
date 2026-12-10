@@ -1,5 +1,10 @@
 # PyJal3DSMCP 변경 이력
 
+## Unreleased
+
+- 3ds Max 2024 브리지와 서버를 단일 배포물로 제공합니다.
+- Code Mode 명령 검색, DLEL 관리 실행, 비주얼 증거와 촬영 캡션을 연결했습니다.
+
 ## v2.3.0
 
 [릴리스 v2.3.0](https://github.com/jalnaga/PyJal3DSMCP/releases/tag/v2.3.0)

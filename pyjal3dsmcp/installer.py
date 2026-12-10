@@ -59,13 +59,12 @@ SERVER_NAME = "pyjal3dsmcp"
 SERVER_MODULE = "pyjal3dsmcp.server"
 INSTALL_SCRIPT = "pyjal3dsmcp-install"
 LEGACY_SERVER_NAME = "3dsmax-mcp"
-UPSTREAM_DISTRIBUTION = "3dsmax-mcp"
-SKILL_NAME = "3dsmax-mcp-dev"
+SKILL_NAME = SERVER_NAME + "-dev"
 AGENTS = ("claude", "codex", "gemini")
 DESKTOP_CLIENTS = ("claude-desktop", "codex", "chatgpt-desktop")
 AGENT_COMMAND_TIMEOUT_SECONDS = 30
 # Max 애플리케이션 패키지로 지워도 되는 경로의 마지막 세 요소(Upstream APPLICATION_PACKAGE_DST)
-PACKAGE_PATH_TAIL = ("autodesk", "applicationplugins", "3dsmax-mcp")
+PACKAGE_PATH_TAIL = ("autodesk", "applicationplugins", SERVER_NAME)
 ELEVATED_DELETE_TIMEOUT_SECONDS = 300
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -445,7 +444,7 @@ def deploy_user_config(installer: Any) -> None:
     native bridge는 값을 대소문자 구분으로 비교하므로 소문자 ``false`` 한 단어로 쓴다(같은 줄 주석 없음).
     """
     existed = installer.CONFIG_DST.exists()
-    installer.deploy_config(tool_profile=upstream.FULL_TOOL_PROFILE)
+    installer.deploy_config(tool_profile=upstream.CODE_TOOL_PROFILE)
     if existed:
         print("  safe_mode:       기존 사용자 설정 유지")
     else:
@@ -492,7 +491,7 @@ def _add_install_flags(parser: argparse.ArgumentParser) -> None:
 def deploy_bridge(installer, allow_elevation):
     """고정 Upstream의 RunAs 재시도 전에 호출자의 상승 허용 여부를 확인한다."""
     dest = installer.APPLICATION_PACKAGE_DST
-    expected = Path(os.environ.get("ProgramData", "C:/ProgramData")) / "Autodesk/ApplicationPlugins/3dsmax-mcp"
+    expected = Path(os.environ.get("ProgramData", "C:/ProgramData")) / "Autodesk/ApplicationPlugins" / SERVER_NAME
     if dest != expected or dest.resolve() != dest.absolute():
         raise ValueError(f"브리지 경로를 확인하세요: {dest}")
 
@@ -512,13 +511,21 @@ def deploy_bridge(installer, allow_elevation):
             return subprocess.run(argv, **options)
 
     with patch.object(installer, "subprocess", BridgeSubprocess()):
-        return installer.deploy_application_package()
+        try:
+            return installer.deploy_application_package()
+        except PermissionError:
+            if not allow_elevation:
+                raise
+            with tempfile.TemporaryDirectory() as tmp:
+                staged = Path(tmp) / "bridge"
+                installer.stage_bundle(staged)
+                return elevated_package(dest, staged)
 
 
 def install(args: argparse.Namespace) -> int:
     """설치 절차. 고정 설치·``--editable`` 준비가 실패하면 아무것도 바꾸지 않고 2, 패키지 단계 실패는 1, 성공은 0."""
     installer = upstream.load_installer()
-    print(f"PyJal3DSMCP 설치기 v{_version(SERVER_NAME)} (Upstream 3dsmax-mcp {_version(UPSTREAM_DISTRIBUTION)})")
+    print(f"PyJal3DSMCP 설치기 v{_version(SERVER_NAME)}")
 
     running = args.report["inventory"]["max_processes"]
     if args.editable:
@@ -574,7 +581,7 @@ def install(args: argparse.Namespace) -> int:
         print("\n[3/4] skill: 건너뜀 (--skip-skill)")
     else:
         if args.skill in ("both", "project"):
-            src = Path(installer.ROOT) / "skills" / SKILL_NAME
+            src = installer.SKILL_SRC
             dest = Path.cwd() / ".agents/skills" / SKILL_NAME
             dest.mkdir(parents=True, exist_ok=True)
             for file in src.glob("*.md"):
@@ -762,7 +769,7 @@ def _user_data_dirs(installer: Any) -> list[Path]:
     """``--purge``로만 지우는 사용자 데이터: Upstream 사용자 설정 폴더와 PyJal 라이브러리 카탈로그 폴더."""
     local = os.environ.get("LOCALAPPDATA", "").strip()
     base = Path(local) if local else Path.home() / "AppData" / "Local"
-    return [Path(installer.CONFIG_DST).parent, base / "PyJal3DSMCP"]
+    return [base / "PyJal3DSMCP"]
 
 
 def _remove_tree(path: Path, label: str) -> bool:
@@ -785,7 +792,7 @@ def _remove_tree(path: Path, label: str) -> bool:
 def elevated_package(path, staged=None):
     """승인된 패키지 경로에 한해 PowerShell 파일 API로 설치 또는 제거한다."""
     powershell = shutil.which("powershell") or str(Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe")
-    expected = Path(os.environ.get("ProgramData", "C:/ProgramData")) / "Autodesk/ApplicationPlugins/3dsmax-mcp"
+    expected = Path(os.environ.get("ProgramData", "C:/ProgramData")) / "Autodesk/ApplicationPlugins" / SERVER_NAME
     if expected != path or path.resolve() != path.absolute():
         raise ValueError("상승 대상 경로가 예상과 다릅니다.")
     quoted = str(path).replace("'", "''")
@@ -812,9 +819,9 @@ def _remove_package(installer: Any, args) -> bool:
     """Max 애플리케이션 패키지 폴더를 지운다. 경로가 예상과 다르거나 3ds Max가 실행 중이면 지우지 않고 실패."""
     path = Path(installer.APPLICATION_PACKAGE_DST)
     label = "Max 애플리케이션 패키지"
-    if (path != Path(os.environ.get("ProgramData", "C:/ProgramData")).joinpath("Autodesk", "ApplicationPlugins", "3dsmax-mcp")
+    if (path != Path(os.environ.get("ProgramData", "C:/ProgramData")).joinpath("Autodesk", "ApplicationPlugins", SERVER_NAME)
             or path.resolve() != path.absolute()):
-        print(f"  실패: {label} 경로가 예상(...\\Autodesk\\ApplicationPlugins\\3dsmax-mcp)과 달라 지우지 않았습니다: {path}")
+        print(f"  실패: {label} 경로가 예상(...\\Autodesk\\ApplicationPlugins\\pyjal3dsmcp)과 달라 지우지 않았습니다: {path}")
         return False
     if path.resolve() != path.absolute():
         print(f"  경로가 리디렉션되어 건너뜁니다: {path}")

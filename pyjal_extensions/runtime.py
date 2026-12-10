@@ -600,6 +600,12 @@ class LibraryRuntime:
                 "source_revision": entry.source_revision,
             }
             try:
+                previous = state.get("last_operation") or {}
+                if previous.get("operation_id") == operation_id:
+                    raise LibraryError("DUPLICATE_OPERATION",
+                                       "같은 operation_id의 요청이 이미 접수됐습니다. 장면을 재조회하세요.",
+                                       {**context, "request_sent": False, "operation_state": previous.get("state")})
+                self._store.reserve_operation(identity, library_id, operation_id)
                 self._store.update_library(identity, library_id, last_operation=dict(operation))
             except BaseException:
                 _release(identity)

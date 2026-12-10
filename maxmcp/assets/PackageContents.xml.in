@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Template for PackageContents.xml — AppVersion is injected at install/stage time -->
+<ApplicationPackage
+  SchemaVersion="1.0"
+  AutodeskProduct="3ds Max"
+  ProductType="Application"
+  Name="pyjal3dsmcp"
+  Description="MCP bridge for AI agents to control 3ds Max"
+  AppVersion="__APP_VERSION__"
+  FriendlyVersion="__APP_VERSION__"
+  ProductCode="{6bb1e0ea-ef45-4471-9e5f-b0cffd00ce14}"
+  UpgradeCode="{1c1d36d1-705b-4a11-9f45-6a8b915e16c1}">
+  <CompanyDetails Name="PyJal" />
+  <Components Description="plugins parts">
+    <RuntimeRequirements OS="Win64" Platform="3ds Max" SeriesMin="2024" SeriesMax="2024" />
+    <ComponentEntry ModuleName="./Contents/bin/pyjal_mcp_bridge_2024.gup" />
+  </Components>
+  <Components Description="post-start-up scripts parts">
+    <RuntimeRequirements OS="Win64" Platform="3ds Max" SeriesMin="2024" SeriesMax="2024" />
+    <ComponentEntry ModuleName="./Contents/scripts/mcp_server.ms" />
+  </Components>
+</ApplicationPackage>

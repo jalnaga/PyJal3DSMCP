@@ -98,7 +98,7 @@ def inventory(api, installer):
                 max_processes=[dict(description=p, pids=[int(n) for n in re.findall(r"pid\s+(\d+)", p, re.I)],
                                     unsaved_changes=None, save_state_reason="no_verified_pid_bound_connection") for p in installer.running_max_processes()],
                 ini=dict(path=str(installer.CONFIG_DST), safe_mode=config.get("mcp", "safe_mode", fallback=None),
-                         tool_profile=config.get("mcp", "tool_profile", fallback=None), effective_tool_profile="full"),
+                         tool_profile=config.get("mcp", "tool_profile", fallback=None), effective_tool_profile="code"),
                 team_profile=team_cli.show())
 
 
@@ -127,7 +127,7 @@ def wheel_target(path, package_dir):
         members = archive.namelist()
         info = "pyjal3dsmcp/_build_info.py"
         recorded = build_info(archive.read(info)) if info in members else {}
-        modules = [name for name in members if name.startswith(("pyjal3dsmcp/", "pyjal_extensions/")) and name.endswith(".py")]
+        modules = [name for name in members if name.startswith(("pyjal3dsmcp/", "pyjal_extensions/", "maxmcp/")) and name.endswith(".py")]
         same = bool(modules)
         for name in modules:
             target = package_dir.parent / name

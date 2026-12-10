@@ -23,6 +23,7 @@ import os
 import re
 import threading
 from dataclasses import dataclass
+import hashlib
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -31,7 +32,8 @@ from pyjal_extensions import LibraryError
 BINDINGS_DIR = "bindings"
 BINDINGS_SCHEMA_VERSION = 1
 # Upstream ``select_max_instance``와 같은 PID별 native bridge pipe 이름 규칙
-PIPE_TEMPLATE = "\\\\.\\pipe\\3dsmax-mcp-pid-{pid}"
+PIPE_TEMPLATE = "\\\\.\\pipe\\pyjal3dsmcp-pid-{pid}"
+LEGACY_PIPE_TEMPLATE = "\\\\.\\pipe\\3dsmax-mcp-pid-{pid}"
 
 _FILE_PATTERN = re.compile(r"instance-(\d+)-(\d+)\.json")
 
@@ -60,10 +62,14 @@ class MaxInstanceIdentity:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> MaxInstanceIdentity:
+        pid = int(data["pid"])
+        bridge = str(data["bridge_target"])
+        if bridge.casefold() == LEGACY_PIPE_TEMPLATE.format(pid=pid).casefold():
+            bridge = bridge_target_for(pid)
         return cls(
-            pid=int(data["pid"]),
+            pid=pid,
             process_start_time_utc=int(data["process_start_time_utc"]),
-            bridge_target=str(data["bridge_target"]),
+            bridge_target=bridge,
         )
 
     @property
@@ -116,6 +122,19 @@ class BindingStore:
         record["libraries"][library_id] = state
         self.save(identity, record)
         return state
+
+    def reserve_operation(self, identity: MaxInstanceIdentity, library_id: str, operation_id: str) -> None:
+        """같은 Max 인스턴스의 동일 요청을 병렬 서버에서도 한 번만 예약합니다."""
+        identifier = hashlib.sha256(f"{library_id}\0{operation_id}".encode("utf-8")).hexdigest()
+        directory = self._dir / "operations" / identity.key
+        directory.mkdir(parents=True, exist_ok=True)
+        try:
+            with (directory / identifier).open("xb"):
+                pass
+        except FileExistsError as exc:
+            raise LibraryError("DUPLICATE_OPERATION",
+                               "같은 operation_id의 요청이 이미 접수됐습니다. 장면을 재조회하세요.",
+                               {"operation_id": operation_id, "request_sent": False}) from exc
 
     def add_owned_path(self, identity: MaxInstanceIdentity, path: str) -> None:
         record = self.load(identity)

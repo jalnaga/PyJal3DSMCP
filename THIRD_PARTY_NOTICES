@@ -1,0 +1,39 @@
+# THIRD_PARTY_NOTICES
+
+## 3ds Max MCP
+
+- 원본: https://github.com/cl0nazepamm/3dsmax-mcp
+- 기준: v2.0.1, `5beb8a404b0c0747edf739b4951c2f6776a68d8e`
+- 서버·도구·시작 자산은 `maxmcp/`에, GUP·Python 바인딩과 빌드 입력은 `native/`에 있습니다.
+
+MIT License
+
+Copyright (c) 2025 Oğulcan Sarıca - clone.llc
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+## 네이티브 빌드 구성요소
+
+- nanobind 3.1.0 및 2.15.0. 원문 라이선스는 각각 `native/third_party/nanobind/LICENSE`, `native/third_party/nanobind2/LICENSE`에 있습니다. 사용 버전은 Max의 내장 Python 버전에 따릅니다.
+- Tessil robin-map. nanobind에 포함된 헤더의 MIT 고지를 유지합니다.
+- JSON for Modern C++. `native/third_party/nlohmann/json.hpp`의 MIT 고지를 유지합니다.
+- Qt 5.15.1 및 6.5.3 헤더와 import-library 정의. 해당 디렉터리의 원래 저작권·SPDX 고지 및 README를 유지합니다. 플러그인은 Max가 로드한 Qt 라이브러리에 연결합니다. [LGPL 3.0 전문](https://www.gnu.org/licenses/lgpl-3.0.html).
+- Autodesk MCG 2017 예제. `maxmcp/assets/mcg_samples/autodesk_mcg_2017/LICENSE`에 Autodesk Developer Network의 MIT 전문을 포함합니다.
+- Autodesk 3ds Max SDK 및 CPython SDK는 로컬 빌드 입력입니다. SDK 헤더·라이브러리 파일과 Autodesk·CPython 런타임은 제품 배포물에 포함하지 않습니다.
