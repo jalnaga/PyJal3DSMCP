@@ -1,12 +1,18 @@
 # PyJal3DSMCP
 
-[한국어](README.ko.md) · [Changelog](CHANGELOG.md)
+[한국어](README.ko.md) · [Releases](https://github.com/jalnaga/PyJal3DSMCP/releases) · [Changelog](CHANGELOG.md)
 
 PyJal3DSMCP provides command discovery, viewport capture and managed Python libraries for 3ds Max. The Windows x64 release bundle includes the PyJal bridge and the matching Python 3.10 binding for 3ds Max 2024. The external MCP server uses Python 3.13 and MCP SDK 1.x.
 
 ## Install a Windows release
 
-Check the bundle SHA-256 and extract it. Close 3ds Max before installing the application package.
+Download `PyJal3DSMCP-3.0.0-windows-x64-python3.13.zip` from the [v3.0.0 release](https://github.com/jalnaga/PyJal3DSMCP/releases/tag/v3.0.0). Compare its SHA-256 with the value in the release notes, then extract it to a new directory. The extracted `SHA256SUMS` lists checksums for the files inside the bundle.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\PyJal3DSMCP-3.0.0-windows-x64-python3.13.zip
+```
+
+Save your work and close 3ds Max before installing. Open PowerShell in the extracted directory.
 
 ```powershell
 $wheel = (Get-Item .\pyjal3dsmcp-*-py3-none-any.whl).FullName

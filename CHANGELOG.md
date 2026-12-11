@@ -1,9 +1,28 @@
 # PyJal3DSMCP 변경 이력
 
-## Unreleased
+## v3.0.0
 
-- 3ds Max 2024 브리지와 서버를 단일 배포물로 제공합니다.
-- Code Mode 명령 검색, DLEL 관리 실행, 비주얼 증거와 촬영 캡션을 연결했습니다.
+2026-12-11 (UTC)에 공개한 정식 릴리스입니다. [릴리스 v3.0.0](https://github.com/jalnaga/PyJal3DSMCP/releases/tag/v3.0.0) · [태그 대상 커밋 `dca3cf4`](https://github.com/jalnaga/PyJal3DSMCP/commit/dca3cf4e2962)
+
+### 주요 변경
+
+- Python MCP 서버와 3ds Max 2024용 네이티브 브리지를 하나의 오프라인 배포물로 제공합니다. 3dsmax-mcp를 별도 패키지로 설치하지 않고 이관한 소스를 함께 배포하며, 출처와 라이선스는 `THIRD_PARTY_NOTICES`에 기록했습니다.
+- PyJal 브리지가 자체 플러그인 식별자와 PID별 파이프를 사용하므로 원래 3dsmax-mcp 브리지와 함께 설치할 수 있습니다.
+- Code Mode로 Max 명령을 검색하고 시그니처를 확인합니다(`mx.find_tools`, `mx.help`, `mx.params`). 기존 팀 라이브러리 자동화는 `library_*` 직접 호출 12개를 그대로 사용할 수 있습니다.
+- 선택한 객체를 여러 시점이나 프레임에서 촬영해 실제 MCP 이미지와 캡션으로 반환합니다. 프레임 묶음 촬영은 Max에서 평가한 시각을 `frame_ticks`로 기록하고 촬영 후 타임라인을 복원합니다. 색은 캡션의 `color_readiness`가 준비 상태일 때만 보고합니다.
+
+### 호환성 변경
+
+- 기본 도구 목록이 `run_python`, 인스턴스 라우팅 도구 4개, `library_*` 12개로 바뀌었습니다. `query_scene` 같은 이전 장면 도구는 `run_python` 안에서 `mx.tools.<이름>(...)`으로 호출합니다.
+- 검증한 Max 버전은 3ds Max 2024입니다. 배포물의 브리지와 내장 Python 3.10 바인딩은 Max 2024용으로 빌드되었습니다.
+- 설치는 Windows x64 · Python 3.13용 릴리스 ZIP으로 합니다. Git 소스에는 빌드된 브리지가 없으므로 v2.x의 Git 소스 설치 안내(`uvx --from git+...`)는 이 버전에 적용되지 않습니다.
+
+### 설치 및 다운로드
+
+- [PyJal3DSMCP-3.0.0-windows-x64-python3.13.zip](https://github.com/jalnaga/PyJal3DSMCP/releases/download/v3.0.0/PyJal3DSMCP-3.0.0-windows-x64-python3.13.zip)을 받고 SHA-256을 `b91a3b656b30b4c86b62ec716811f72c9f5993799beb5cf2946d19e992daf49b`와 대조한 뒤 [한국어 설치 안내](https://github.com/jalnaga/PyJal3DSMCP/blob/master/README.ko.md#windows-배포물-설치) · [English setup guide](https://github.com/jalnaga/PyJal3DSMCP/blob/master/README.md#install-a-windows-release)를 따르세요.
+- 새로 설치한 Windows 11과 Max 2024.2에서 설치, 객체 편집, 실행 취소, 이미지 수신과 제거를 확인했습니다.
+
+[v2.3.0에서 v3.0.0까지 비교](https://github.com/jalnaga/PyJal3DSMCP/compare/v2.3.0...v3.0.0)
 
 ## v2.3.0
 

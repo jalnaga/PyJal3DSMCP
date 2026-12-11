@@ -1,12 +1,18 @@
 # PyJal3DSMCP
 
-[English](README.md) · [변경 이력](CHANGELOG.md)
+[English](README.md) · [릴리스](https://github.com/jalnaga/PyJal3DSMCP/releases) · [변경 이력](CHANGELOG.md)
 
 3ds Max 명령 검색, 전용 뷰포트 촬영, 팀 라이브러리 관리 실행을 제공하는 MCP 서버입니다. Windows x64용 배포물에는 Max 2024 브리지와 내장 Python 3.10 바인딩이 들어 있습니다. 외부 서버는 Python 3.13과 MCP SDK 1.x를 사용합니다.
 
 ## Windows 배포물 설치
 
-릴리스 ZIP의 SHA-256을 확인하고 압축을 풉니다. Max를 닫고 풀어 놓은 폴더에서 PowerShell을 실행합니다.
+[v3.0.0 릴리스](https://github.com/jalnaga/PyJal3DSMCP/releases/tag/v3.0.0)에서 `PyJal3DSMCP-3.0.0-windows-x64-python3.13.zip`을 받습니다. SHA-256을 릴리스 노트의 값과 대조한 뒤 새 폴더에 압축을 풉니다. 압축을 푼 `SHA256SUMS`에는 배포물 내부 파일의 체크섬이 있습니다.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\PyJal3DSMCP-3.0.0-windows-x64-python3.13.zip
+```
+
+작업을 저장하고 Max를 닫은 뒤 풀어 놓은 폴더에서 PowerShell을 실행합니다.
 
 ```powershell
 $wheel = (Get-Item .\pyjal3dsmcp-*-py3-none-any.whl).FullName
