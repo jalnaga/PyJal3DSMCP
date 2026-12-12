@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyjal3dsmcp"
-version = "3.0.0"
+version = "3.1.0"
 description = "PyJal3DSMCP: 3ds Max command discovery, visual review and managed team libraries"
 readme = "README.md"
 license = { file = "LICENSE" }

@@ -17,7 +17,13 @@
    고정 설치 준비가 실패하면 다른 단계와 마찬가지로 기록하지 않는다.
 
 Upstream의 ``main()``·``register_agents()``·``register_app_mcp_configs()``·``register_opencode()``는 호출하지 않는다.
-서버를 ``3dsmax-mcp`` 이름으로 등록하기 때문이다. 기존 ``3dsmax-mcp`` 등록은 지우지 않고 경고와 제거 명령만 출력한다.
+서버를 ``3dsmax-mcp`` 이름으로 등록하기 때문이다.
+
+설치·업데이트는 사용자 설정 단계 전에 이전 PyJal 설치물을 지운다(``remove_previous_install``): 이전 Max 브리지
+패키지(``ApplicationPlugins\\3dsmax-mcp``), 이전 skill(``3dsmax-mcp-dev``), 실행 명령이 PyJal을 가리키는
+``3dsmax-mcp`` 등록. 이전 INI의 ``safe_mode``는 새 INI를 처음 만들 때 이어 쓴다. ``%LOCALAPPDATA%\\3dsmax-mcp``와
+팀 프로필 기록은 사용자 데이터라 남긴다. 원본 3dsmax-mcp 서버 등록이 있으면 그 서버가 쓰는 패키지와 skill을 남기고
+그 등록은 경고와 제거 명령만 출력한다.
 
 업데이트(``update_main``)는 checkout이면 ``git pull --ff-only`` 뒤 새 프로세스(checkout의 ``.venv``를 동기화하지 않는
 ``uv run --no-project --with-editable <루트>``)로 설치를 실행하고, checkout이 아니면 같은
@@ -31,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import configparser
 import contextlib
 import io
 import hashlib
@@ -59,6 +66,8 @@ SERVER_NAME = "pyjal3dsmcp"
 SERVER_MODULE = "pyjal3dsmcp.server"
 INSTALL_SCRIPT = "pyjal3dsmcp-install"
 LEGACY_SERVER_NAME = "3dsmax-mcp"
+# PyJal 2.x 이하가 전역에 설치하던 skill 이름
+LEGACY_SKILL_NAME = "3dsmax-mcp-dev"
 SKILL_NAME = SERVER_NAME + "-dev"
 AGENTS = ("claude", "codex", "gemini")
 DESKTOP_CLIENTS = ("claude-desktop", "codex", "chatgpt-desktop")
@@ -358,15 +367,133 @@ def register_agents(command: list[str], candidates: tuple[str, ...] = AGENTS) ->
     return successful
 
 
-def report_legacy_registrations() -> list[str]:
-    """기존 ``3dsmax-mcp`` 등록이 남아 있는 클라이언트를 알린다. 자동으로 지우지 않는다."""
-    found = [agent for agent in AGENTS if LEGACY_SERVER_NAME in registered_servers(agent)]
-    for agent in found:
+def report_legacy_registrations(agents: list[str]) -> None:
+    """PyJal이 만들지 않은 ``3dsmax-mcp`` 등록(원본 서버)을 알린다. 그 등록은 지우지 않는다."""
+    for agent in agents:
         print(f"\n  경고: {agent} 에 기존 '{LEGACY_SERVER_NAME}' 등록이 남아 있습니다 (자동으로 지우지 않습니다).")
         print(f"  {SERVER_NAME}와 함께 등록되어 있으면 Tool이 중복되고 같은 3ds Max 브리지를 두 서버 프로세스가 잡습니다.")
         print("  확인한 뒤 아래 명령으로 제거하세요:")
         print(f"    {subprocess.list2cmdline(remove_command(agent, LEGACY_SERVER_NAME))}")
-    return found
+
+
+# ---------------------------------------------------------------------------
+# 이전 설치 정리
+# ---------------------------------------------------------------------------
+
+
+def _mentions_pyjal(entry: Any) -> bool:
+    """등록 항목의 실행 명령이 PyJal 설치를 가리키는지(경로·명령에 'pyjal'이 들어 있는지)."""
+    return "pyjal" in json.dumps(entry, ensure_ascii=False, default=str).lower()
+
+
+def _legacy_skill_dirs() -> list[Path]:
+    home = Path.home()
+    return [home / ".claude" / "skills" / LEGACY_SKILL_NAME, home / ".agents" / "skills" / LEGACY_SKILL_NAME]
+
+
+def _legacy_config_ini() -> Path:
+    local = os.environ.get("LOCALAPPDATA", "").strip()
+    return (Path(local) if local else Path.home() / "AppData" / "Local") / LEGACY_SERVER_NAME / "mcp_config.ini"
+
+
+def previous_install(installer: Any) -> dict[str, Any]:
+    """PyJal 2.x 이하가 남긴 설치물과, 같은 이름을 쓰는 다른 설치(원본 3dsmax-mcp 서버)가 있는지.
+
+    - ``registrations``: 실행 명령이 PyJal을 가리키는 ``3dsmax-mcp`` 등록. 지운다.
+    - ``foreign``: 그 밖의 ``3dsmax-mcp`` 등록. 원본 서버가 같은 Max 패키지와 skill을 쓰므로, 하나라도 있으면
+      ``paths``를 비우고 ``kept``로 옮긴다.
+    - ``paths``: 이전 Max 브리지 패키지(``ApplicationPlugins\\3dsmax-mcp``)와 이전 skill(``3dsmax-mcp-dev``).
+    ``%LOCALAPPDATA%\\3dsmax-mcp``는 현재 버전도 렌더 프리셋·캐시·진단에 쓰는 사용자 데이터라 대상이 아니다.
+    """
+    registrations: list[tuple[str, Any]] = []
+    foreign: list[str] = []
+    for agent in AGENTS:
+        if not shutil.which(agent):
+            continue
+        entry = registered_servers(agent).get(LEGACY_SERVER_NAME)
+        if entry is not None:
+            if _mentions_pyjal(entry):
+                registrations.append(("cli", agent))
+            else:
+                foreign.append(agent)
+    cli_files = {"codex"} & {agent for kind, agent in registrations if kind == "cli"}
+    for app in app_configs(installer):
+        servers = client_configs.read_servers(app) or {}
+        if LEGACY_SERVER_NAME not in servers or (app.codex and cli_files):
+            continue
+        if _mentions_pyjal(servers[LEGACY_SERVER_NAME]):
+            registrations.append(("app", app))
+        else:
+            foreign.append(app.label)
+    package = Path(installer.APPLICATION_PACKAGE_DST).parent / LEGACY_SERVER_NAME
+    paths = [path for path in (package, *_legacy_skill_dirs()) if path.exists()]
+    return dict(registrations=registrations, foreign=foreign, package=package,
+                paths=[] if foreign else paths, kept=paths if foreign else [])
+
+
+def _describe_registration(item: tuple[str, Any]) -> str:
+    kind, target = item
+    return f"{target} 등록 ({LEGACY_SERVER_NAME})" if kind == "cli" else f"{target.label} 항목 ({target.path})"
+
+
+def legacy_safe_mode() -> str | None:
+    """이전 설정 파일에서 사용자가 고른 ``safe_mode``. 값이 없거나 알 수 없으면 None."""
+    parser = configparser.ConfigParser(inline_comment_prefixes=("#", ";"))
+    try:
+        parser.read(_legacy_config_ini(), encoding="utf-8")
+        value = parser.get("mcp", "safe_mode", fallback="").strip().lower()
+    except (OSError, ValueError, configparser.Error):
+        return None
+    return value if value in ("true", "false") else None
+
+
+def remove_previous_install(installer: Any, args: argparse.Namespace, running: list) -> bool:
+    """이전 PyJal 설치물(Max 브리지 패키지·skill·PyJal을 가리키는 ``3dsmax-mcp`` 등록)을 지운다.
+
+    사용자 설정(``%LOCALAPPDATA%\\3dsmax-mcp``, 팀 프로필 기록)은 건드리지 않는다. 원본 3dsmax-mcp 서버 등록이
+    있으면 그 서버가 쓰는 패키지와 skill을 남기고 경고한다. 모두 지웠거나 지울 것이 없으면 True.
+    """
+    found = previous_install(installer)
+    result = dict(removed=[], kept=[str(path) for path in found["kept"]], failed=[], foreign=found["foreign"])
+    args.report["previous_install"] = result
+    if not (found["registrations"] or found["paths"] or found["kept"]):
+        return True
+    print("\n[정리] 이전 설치")
+    for item in found["registrations"]:
+        kind, target = item
+        if kind == "cli":
+            ok = run_agent_command(remove_command(target, LEGACY_SERVER_NAME)) is None
+        else:
+            ok = client_configs.unregister(target, LEGACY_SERVER_NAME).status in (
+                client_configs.REMOVED, client_configs.ABSENT, client_configs.MISSING)
+        label = _describe_registration(item)
+        (result["removed"] if ok else result["failed"]).append(label)
+        print(f"  {'삭제' if ok else '실패'}: {label}")
+    for path in found["paths"]:
+        if path == found["package"]:
+            if running:
+                print(f"  보류: 3ds Max가 실행 중이라 이전 Max 패키지를 지우지 않았습니다 ({path}).")
+                result["failed"].append(str(path))
+                continue
+            ok = _remove_tree(path, "이전 Max 애플리케이션 패키지")
+            if not ok and path.exists() and args.allow_elevation:
+                try:
+                    ok = elevated_package(path, name=LEGACY_SERVER_NAME)
+                except (PermissionError, OSError, ValueError, subprocess.SubprocessError):
+                    ok = False
+                if ok:
+                    print(f"  삭제: 이전 Max 애플리케이션 패키지 ({path}, 관리자 권한)")
+            elif not ok and path.exists():
+                print("    관리자 권한이 필요하면 --allow-elevation으로 다시 실행하세요.")
+        else:
+            ok = _remove_tree(path, "이전 skill")
+        (result["removed"] if ok else result["failed"]).append(str(path))
+    if found["foreign"]:
+        print(f"  유지: 원본 '{LEGACY_SERVER_NAME}' 서버 등록({', '.join(found['foreign'])})이 쓰는 파일은 남깁니다.")
+        for path in found["kept"]:
+            print(f"    {path}")
+        report_legacy_registrations([name for name in found["foreign"] if name in AGENTS])
+    return not result["failed"]
 
 
 # ---------------------------------------------------------------------------
@@ -438,18 +565,20 @@ def print_manual_registration(command: list[str]) -> None:
 # ---------------------------------------------------------------------------
 
 
-def deploy_user_config(installer: Any) -> None:
-    """Upstream 사용자 설정 단계를 실행하고, 새로 만든 INI에만 ``safe_mode = false``를 쓴다.
+def deploy_user_config(installer: Any, carried: str | None = None) -> None:
+    """Upstream 사용자 설정 단계를 실행하고, 새로 만든 INI에만 ``safe_mode``를 쓴다.
 
-    native bridge는 값을 대소문자 구분으로 비교하므로 소문자 ``false`` 한 단어로 쓴다(같은 줄 주석 없음).
+    값은 이전 설치에서 사용자가 고른 ``safe_mode``(``carried``)이고 없으면 ``false``다. native bridge는 값을
+    대소문자 구분으로 비교하므로 소문자 한 단어로 쓴다(같은 줄 주석 없음).
     """
     existed = installer.CONFIG_DST.exists()
     installer.deploy_config(tool_profile=upstream.CODE_TOOL_PROFILE)
     if existed:
         print("  safe_mode:       기존 사용자 설정 유지")
     else:
-        installer.set_ini_value(installer.CONFIG_DST, "mcp", "safe_mode", "false")
-        print("  safe_mode:       false (새 사용자 설정)")
+        value = carried or "false"
+        installer.set_ini_value(installer.CONFIG_DST, "mcp", "safe_mode", value)
+        print(f"  safe_mode:       {value} ({'이전 설치의 사용자 설정' if carried else '새 사용자 설정'})")
 
 
 def _version(distribution: str) -> str:
@@ -564,7 +693,8 @@ def install(args: argparse.Namespace) -> int:
                 team_cli.replace_checked(receipt, team_cli.current_bytes(receipt), json.dumps(recorded).encode())
 
     args.report["changed"] = True
-    deploy_user_config(installer)
+    previous_ok = remove_previous_install(installer, args, running)
+    deploy_user_config(installer, legacy_safe_mode())
     if args.profile:
         team_cli.link(args.profile)
     profile = team_cli.show()
@@ -613,7 +743,6 @@ def install(args: argparse.Namespace) -> int:
         apps_ok = register_app_configs(installer, command, clients)
     if not clients:
         print_manual_registration(command)
-    report_legacy_registrations()
 
     print("\n" + "=" * 60)
     if package_ok and apps_ok:
@@ -624,10 +753,12 @@ def install(args: argparse.Namespace) -> int:
         print("  애플리케이션 패키지 설치에 실패했습니다. 위 메시지를 확인하고 3ds Max를 닫은 뒤 다시 실행하세요.")
     else:
         print("  Client registration failed. Check the configuration path and error above, then retry.")
+    if not previous_ok:
+        print("  이전 설치의 일부를 지우지 못했습니다. 위 '[정리] 이전 설치'의 실패·보류 항목을 확인하세요.")
     print(f"  MCP 서버는 AI 클라이언트가 연결할 때 시작됩니다 (등록 이름: {SERVER_NAME}, Tool 프로필: full 고정).")
     print(f"  서버 실행 명령: {subprocess.list2cmdline(command)}")
     print("=" * 60)
-    return 1 if not package_ok else 0 if apps_ok and cli_ok else 3
+    return 1 if not package_ok else 0 if apps_ok and cli_ok and previous_ok else 3
 
 
 def checkout_target(root):
@@ -789,10 +920,12 @@ def _remove_tree(path: Path, label: str) -> bool:
     return True
 
 
-def elevated_package(path, staged=None):
-    """승인된 패키지 경로에 한해 PowerShell 파일 API로 설치 또는 제거한다."""
+def elevated_package(path, staged=None, name=SERVER_NAME):
+    """승인된 패키지 경로(현재 패키지 또는 지울 이전 패키지)에 한해 PowerShell 파일 API로 설치 또는 제거한다."""
     powershell = shutil.which("powershell") or str(Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe")
-    expected = Path(os.environ.get("ProgramData", "C:/ProgramData")) / "Autodesk/ApplicationPlugins" / SERVER_NAME
+    if name not in (SERVER_NAME, LEGACY_SERVER_NAME) or (staged is not None and name != SERVER_NAME):
+        raise ValueError("상승 대상 패키지 이름이 예상과 다릅니다.")
+    expected = Path(os.environ.get("ProgramData", "C:/ProgramData")) / "Autodesk/ApplicationPlugins" / name
     if expected != path or path.resolve() != path.absolute():
         raise ValueError("상승 대상 경로가 예상과 다릅니다.")
     quoted = str(path).replace("'", "''")
@@ -1194,6 +1327,12 @@ def execute(operation, args):
     report["steps"][-1].update(targets=[str(app.path) for app in apps], backups=[
         str(client_configs.backup_path(app.path)) for app in apps if app.path.is_file()])
     if operation != "uninstall":
+        previous = previous_install(upstream.load_installer())
+        removals = ([_describe_registration(item) for item in previous["registrations"]]
+                    + [str(path) for path in previous["paths"]])
+        if removals or previous["kept"]:
+            report["steps"].append(dict(action="remove_previous", targets=removals,
+                                        kept=[str(path) for path in previous["kept"]], elevation="possible"))
         report["steps"].append(dict(action="configuration", target=state["ini"]["path"], elevation="not_required"))
         if args.profile:
             report["steps"].append(dict(action="link_profile", source=str(args.profile.absolute()),

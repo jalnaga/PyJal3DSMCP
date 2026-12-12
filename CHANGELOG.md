@@ -1,5 +1,27 @@
 # PyJal3DSMCP 변경 이력
 
+## v3.1.0
+
+2026-12-12 (UTC)에 공개한 정식 릴리스입니다. [릴리스 v3.1.0](https://github.com/jalnaga/PyJal3DSMCP/releases/tag/v3.1.0)
+
+### 주요 변경
+
+- 배포물에 3ds Max 2024, 2025, 2026, 2027용 브리지(GUP)와 `_mx` 바인딩을 함께 싣습니다. 설치기는 PC에 있는 Max 연도와 관계없이 네 연도의 브리지를 한 Max 패키지에 넣고, Max는 자기 연도의 브리지만 읽습니다. 내장 Python은 2024가 3.10, 2025·2026이 3.11, 2027이 3.13이며, Max 안의 도구 계층이 쓸 pydantic·Pillow를 3.10·3.11용으로 함께 싣습니다.
+- 설치와 업데이트가 이전 PyJal 설치물을 자동으로 지웁니다. 대상은 v2.x가 쓰던 Max 패키지 `ApplicationPlugins\3dsmax-mcp`, 이전 skill `3dsmax-mcp-dev`, 실행 명령이 PyJal을 가리키는 `3dsmax-mcp` 등록입니다. 팀 프로필 연결, `%LOCALAPPDATA%\3dsmax-mcp`의 렌더 프리셋·캐시와 사용자 설정은 남깁니다. 새 설정 파일을 처음 만들 때는 이전 설정의 `safe_mode`를 이어 씁니다.
+- 원래 3dsmax-mcp 서버 등록이 남아 있으면 그 서버가 쓰는 Max 패키지와 skill은 지우지 않고 경고만 출력합니다.
+
+### 호환성
+
+- 실제 Max에서 확인한 버전은 3ds Max 2024입니다. 2025~2027 브리지는 각 연도의 Autodesk SDK로 빌드했지만 해당 Max에서 실행해 확인하지 않았습니다.
+- v3.0.0에서 올릴 때는 Max와 MCP 클라이언트를 닫고 새 배포물 폴더에서 설치 명령을 다시 실행합니다. 설치된 `pyjal3dsmcp-update`는 자기 실행 환경을 교체하지 않으므로 [설치 안내](README.ko.md#이전-버전에서-올리기)의 명령을 사용하세요.
+
+### 설치 및 다운로드
+
+- 릴리스에서 `PyJal3DSMCP-3.1.0-windows-x64-python3.13.zip`을 받고 SHA-256을 릴리스 노트의 값과 대조한 뒤 [한국어 설치 안내](https://github.com/jalnaga/PyJal3DSMCP/blob/master/README.ko.md#windows-배포물-설치) · [English setup guide](https://github.com/jalnaga/PyJal3DSMCP/blob/master/README.md#install-a-windows-release)를 따르세요.
+- Windows 11과 Max 2024에서 v3.0.0을 3.1.0으로 올리며 이전 설치 정리, 설정·팀 프로필 유지, Codex·Claude Code 등록을 확인했습니다.
+
+[v3.0.0에서 v3.1.0까지 비교](https://github.com/jalnaga/PyJal3DSMCP/compare/v3.0.0...v3.1.0)
+
 ## v3.0.0
 
 2026-12-11 (UTC)에 공개한 정식 릴리스입니다. [릴리스 v3.0.0](https://github.com/jalnaga/PyJal3DSMCP/releases/tag/v3.0.0) · [태그 대상 커밋 `dca3cf4`](https://github.com/jalnaga/PyJal3DSMCP/commit/dca3cf4e2962)

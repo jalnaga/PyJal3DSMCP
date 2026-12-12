@@ -2,14 +2,14 @@
 
 [English](README.md) · [릴리스](https://github.com/jalnaga/PyJal3DSMCP/releases) · [변경 이력](CHANGELOG.md)
 
-3ds Max 명령 검색, 전용 뷰포트 촬영, 팀 라이브러리 관리 실행을 제공하는 MCP 서버입니다. Windows x64용 배포물에는 Max 2024 브리지와 내장 Python 3.10 바인딩이 들어 있습니다. 외부 서버는 Python 3.13과 MCP SDK 1.x를 사용합니다.
+3ds Max 명령 검색, 전용 뷰포트 촬영, 팀 라이브러리 관리 실행을 제공하는 MCP 서버입니다. Windows x64용 배포물에는 3ds Max 2024·2025·2026·2027 브리지와 각 연도의 내장 Python 바인딩(2024는 3.10, 2025·2026은 3.11, 2027은 3.13)이 들어 있습니다. 실제 Max에서 확인한 버전은 2024입니다. 외부 서버는 Python 3.13과 MCP SDK 1.x를 사용합니다.
 
 ## Windows 배포물 설치
 
-[v3.0.0 릴리스](https://github.com/jalnaga/PyJal3DSMCP/releases/tag/v3.0.0)에서 `PyJal3DSMCP-3.0.0-windows-x64-python3.13.zip`을 받습니다. SHA-256을 릴리스 노트의 값과 대조한 뒤 새 폴더에 압축을 풉니다. 압축을 푼 `SHA256SUMS`에는 배포물 내부 파일의 체크섬이 있습니다.
+[v3.1.0 릴리스](https://github.com/jalnaga/PyJal3DSMCP/releases/tag/v3.1.0)에서 `PyJal3DSMCP-3.1.0-windows-x64-python3.13.zip`을 받습니다. SHA-256을 릴리스 노트의 값과 대조한 뒤 새 폴더에 압축을 풉니다. 압축을 푼 `SHA256SUMS`에는 배포물 내부 파일의 체크섬이 있습니다.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\PyJal3DSMCP-3.0.0-windows-x64-python3.13.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\PyJal3DSMCP-3.1.0-windows-x64-python3.13.zip
 ```
 
 작업을 저장하고 Max를 닫은 뒤 풀어 놓은 폴더에서 PowerShell을 실행합니다.
@@ -21,7 +21,19 @@ pyjal3dsmcp-install --client codex --dry-run --json
 pyjal3dsmcp-install --client codex --yes
 ```
 
-설치 상태는 `pyjal3dsmcp-install --status --json`으로 확인합니다. 갱신은 `pyjal3dsmcp-update --wheel <경로>`, 제거 계획은 `pyjal3dsmcp-uninstall --dry-run --json`을 사용합니다. 팀 프로필은 `pyjal3dsmcp-team set <경로>`로 연결합니다.
+설치 상태는 `pyjal3dsmcp-install --status --json`으로 확인합니다. 제거 계획은 `pyjal3dsmcp-uninstall --dry-run --json`을 사용합니다. 팀 프로필은 `pyjal3dsmcp-team set <경로>`로 연결합니다.
+
+## 이전 버전에서 올리기
+
+작업을 저장하고 Max와 MCP 클라이언트(Codex, Claude 등)를 모두 닫습니다. 새 배포물을 푼 폴더에서 PowerShell을 열고 다음을 실행합니다. 설치된 `pyjal3dsmcp-update`는 자기 실행 환경을 교체하지 않으므로 이 명령으로 올립니다.
+
+```powershell
+$wheel = (Get-Item .\pyjal3dsmcp-*-py3-none-any.whl).FullName
+uv tool install --python 3.13 --offline --no-index --find-links . --reinstall $wheel
+pyjal3dsmcp-install --client codex --yes
+```
+
+설치기는 v2.x가 남긴 Max 패키지 `ApplicationPlugins\3dsmax-mcp`, 이전 skill `3dsmax-mcp-dev`, PyJal을 가리키는 `3dsmax-mcp` 등록을 지웁니다. 사용자 설정(`mcp_config.ini`), 팀 프로필 연결, `%LOCALAPPDATA%\3dsmax-mcp`의 렌더 프리셋·캐시는 남깁니다. 원래 3dsmax-mcp 서버를 따로 쓰고 있으면 그 서버의 파일은 지우지 않고 경고만 출력합니다. 올린 뒤 Max와 MCP 클라이언트를 다시 시작합니다.
 
 ## 명령 검색과 장면 검토
 

@@ -186,21 +186,21 @@ def register(app: AppConfig, command: list[str]) -> Outcome:
     return Outcome(CREATED if original is None else UPDATED)
 
 
-def unregister(app: AppConfig) -> Outcome:
-    """``pyjal3dsmcp`` 항목만 지운다. 항목이 없으면 파일을 바꾸지 않는다."""
+def unregister(app: AppConfig, name: str = SERVER_NAME) -> Outcome:
+    """``name``(기본 ``pyjal3dsmcp``) 항목만 지운다. 항목이 없으면 파일을 바꾸지 않는다."""
     if not app.path.is_file():
         return Outcome(MISSING)
     try:
         original, data, servers = _load(app)
     except (OSError, ValueError) as exc:
         return Outcome(UNREADABLE, str(exc))
-    if SERVER_NAME not in servers:
+    if name not in servers:
         return Outcome(ABSENT)
-    current = servers[SERVER_NAME]
+    current = servers[name]
     if app.codex and isinstance(current, dict) and "url" in current:
         return Outcome(ABSENT)  # A remote entry belongs to a different installation.
 
-    del servers[SERVER_NAME]
+    del servers[name]
     try:
         _write(app, original, data)
     except OSError as exc:

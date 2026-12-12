@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Template for PackageContents.xml — AppVersion is injected at install/stage time -->
+<!-- Template for PackageContents.xml — AppVersion, one bridge component per packaged 3ds Max year
+     and the script's year range are injected at install/stage time -->
 <ApplicationPackage
   SchemaVersion="1.0"
   AutodeskProduct="3ds Max"
@@ -11,12 +12,9 @@
   ProductCode="{6bb1e0ea-ef45-4471-9e5f-b0cffd00ce14}"
   UpgradeCode="{1c1d36d1-705b-4a11-9f45-6a8b915e16c1}">
   <CompanyDetails Name="PyJal" />
-  <Components Description="plugins parts">
-    <RuntimeRequirements OS="Win64" Platform="3ds Max" SeriesMin="2024" SeriesMax="2024" />
-    <ComponentEntry ModuleName="./Contents/bin/pyjal_mcp_bridge_2024.gup" />
-  </Components>
+__BRIDGE_COMPONENTS__
   <Components Description="post-start-up scripts parts">
-    <RuntimeRequirements OS="Win64" Platform="3ds Max" SeriesMin="2024" SeriesMax="2024" />
+    <RuntimeRequirements OS="Win64" Platform="3ds Max" SeriesMin="__SERIES_MIN__" SeriesMax="__SERIES_MAX__" />
     <ComponentEntry ModuleName="./Contents/scripts/mcp_server.ms" />
   </Components>
 </ApplicationPackage>

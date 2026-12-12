@@ -21,16 +21,26 @@ import sys
 import tempfile
 from pathlib import Path
 
+from maxmcp.max_targets import MAX_TARGETS, SERVER_TAG, binding_name, bridge_name, site_markers
 from maxmcp.opencode_config import resolve_opencode_config, update_opencode
 from maxmcp.user_config import TOOL_PROFILES, with_ini_value
 
 ROOT = Path(__file__).resolve().parent
 IS_PACKAGED = not (ROOT.parent / "native" / "CMakeLists.txt").is_file()
 ASSETS = ROOT / "assets"
-GUP_SRCS = {2024: ROOT / "native/bin/pyjal_mcp_bridge_2024.gup"}
-if not IS_PACKAGED and not GUP_SRCS[2024].is_file():
-    build = Path(os.environ.get("PYJAL_NATIVE_BUILD", ROOT.parent / "build/max-2024/Release"))
-    GUP_SRCS[2024] = build / "pyjal_mcp_bridge.gup"
+# 배포 wheel은 maxmcp/native/bin에 연도별 브리지를 싣는다. checkout은 build/max-<연도>/Release의 빌드 결과를 쓴다.
+NATIVE_BUILD = Path(os.environ.get("PYJAL_NATIVE_BUILD", ROOT.parent / "build"))
+INMAX_SITES = Path(os.environ.get("PYJAL_INMAX_SITE", ROOT.parent / "build/inmax"))
+GUP_SRCS = {year: ROOT / "native/bin" / bridge_name(year) for year in MAX_TARGETS}
+for _year, _packaged in list(GUP_SRCS.items()):
+    if not IS_PACKAGED and not _packaged.is_file():
+        GUP_SRCS[_year] = NATIVE_BUILD / f"max-{_year}/Release/pyjal_mcp_bridge.gup"
+
+
+def inmax_site(tag: str) -> Path:
+    """그 Python 태그의 Max 내장 패키지 폴더. wheel 안의 사본이 없으면 checkout의 빌드 폴더."""
+    packaged = ROOT / "inmax/site" / tag
+    return packaged if IS_PACKAGED or packaged.is_dir() else INMAX_SITES / tag
 
 BUNDLE_PACKAGE_NAME = "pyjal3dsmcp"
 APPLICATION_PACKAGE_DST = (
@@ -151,11 +161,21 @@ def find_max() -> Path | None:
     return found[0] if found else None
 
 
-def package_contents_xml(app_version: str) -> str:
-    if PACKAGE_CONTENTS_TEMPLATE.exists():
-        text = PACKAGE_CONTENTS_TEMPLATE.read_text(encoding="utf-8")
-        return text.replace(APP_VERSION_PLACEHOLDER, app_version)
-    raise FileNotFoundError(f"Missing bundle template: {PACKAGE_CONTENTS_TEMPLATE}")
+def package_contents_xml(app_version: str, years: list[int] | None = None) -> str:
+    """Max 패키지 매니페스트. 브리지 항목은 실제로 넣은 연도(``years``, 없으면 지원 연도 전체)만 적는다."""
+    if not PACKAGE_CONTENTS_TEMPLATE.exists():
+        raise FileNotFoundError(f"Missing bundle template: {PACKAGE_CONTENTS_TEMPLATE}")
+    years = sorted(years or MAX_TARGETS)
+    components = "\n".join(
+        '  <Components Description="plugins parts">\n'
+        f'    <RuntimeRequirements OS="Win64" Platform="3ds Max" SeriesMin="{year}" SeriesMax="{year}" />\n'
+        f'    <ComponentEntry ModuleName="./Contents/bin/{bridge_name(year)}" />\n'
+        '  </Components>'
+        for year in years
+    )
+    text = PACKAGE_CONTENTS_TEMPLATE.read_text(encoding="utf-8")
+    return (text.replace(APP_VERSION_PLACEHOLDER, app_version).replace("__BRIDGE_COMPONENTS__", components)
+            .replace("__SERIES_MIN__", str(years[0])).replace("__SERIES_MAX__", str(years[-1])))
 
 
 # A bridge built with MCP_HOT_CORE (dev.bat stages one in native/bin) loads its
@@ -189,19 +209,15 @@ def stage_bundle(dest: Path, allow_hot_shell: bool = False) -> tuple[list[int], 
             mx_dir = src.parent / f"mx_{year}"
             if not mx_dir.is_dir():
                 mx_dir = src.parent / "python"
-            module = mx_dir / "_mx.cp310-win_amd64.pyd"
+            module = mx_dir / binding_name(year)
             if not module.is_file():
-                raise RuntimeError(f"Max 2024 Python 바인딩 파일이 없습니다: {module}")
-            site = ROOT / "inmax/site/cp310"
-            if not IS_PACKAGED and not site.is_dir():
-                site = Path(os.environ.get("PYJAL_INMAX_SITE", ROOT.parent / "build/inmax/cp310"))
-            for relative in (
-                "pydantic_core/_pydantic_core.cp310-win_amd64.pyd", "PIL/_imaging.cp310-win_amd64.pyd",
-                "pydantic/__init__.py", "annotated_types/__init__.py", "typing_extensions.py",
-                "typing_inspection/__init__.py",
-            ):
-                if not (site / relative).is_file():
-                    raise RuntimeError(f"Max 2024 내장 Python 의존성이 없습니다: {site / relative}")
+                raise RuntimeError(f"Max {year} Python 바인딩 파일이 없습니다: {module}")
+            tag = MAX_TARGETS[year]
+            if tag != SERVER_TAG:
+                site = inmax_site(tag)
+                for relative in site_markers(tag):
+                    if not (site / relative).is_file():
+                        raise RuntimeError(f"Max {year} 내장 Python 의존성이 없습니다: {site / relative}")
             shutil.copy2(src, bin_dir / f"pyjal_mcp_bridge_{year}.gup")
             target = bin_dir / f"mx_{year}" / module.name
             target.parent.mkdir(exist_ok=True)
@@ -226,7 +242,7 @@ def stage_bundle(dest: Path, allow_hot_shell: bool = False) -> tuple[list[int], 
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT.parent / "native/third_party" / vendor / name, target)
     (dest / "PackageContents.xml").write_text(
-        package_contents_xml(pkg_version()), encoding="utf-8"
+        package_contents_xml(pkg_version(), included), encoding="utf-8"
     )
     return included, missing
 
@@ -275,7 +291,7 @@ def deploy_application_package(allow_hot_shell: bool = False) -> bool:
             return False
         if not included:
             # A checkout carries no bridges; a release (Windows setup, PyPI package) does.
-            print("  FAILED: Max 2024 GUP이 없습니다. 공식 PyJal wheel을 사용하거나 docs/pyjal/UPSTREAM.md의 빌드를 실행하세요.")
+            print("  FAILED: Max 브리지 GUP이 없습니다. 공식 PyJal wheel을 사용하거나 docs/pyjal/UPSTREAM.md의 빌드를 실행하세요.")
             print(f"  {APPLICATION_PACKAGE_DST} was left unchanged.")
             return False
         try:

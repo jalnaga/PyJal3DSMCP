@@ -17,6 +17,7 @@ import sysconfig
 from typing import Any
 
 from ...assets import ASSETS
+from ...max_targets import EMBEDDED_SITE_TAGS
 from ...server import client, mcp
 from ... import mx
 from ...core.maxscript import safe_string
@@ -72,14 +73,17 @@ def _bootstrap(code: str, timeout_s: float) -> str:
     root = str(ASSETS.parent.parent)
     site = sysconfig.get_paths()["purelib"]
     max_sites = str(ASSETS.parent / "inmax" / "site")
-    embedded = ASSETS.parent / "inmax/site/cp310"
-    if not embedded.is_dir():
-        embedded = Path(os.environ.get("PYJAL_INMAX_SITE", ASSETS.parent.parent / "build/inmax/cp310"))
+    # wheel은 maxmcp/inmax/site/<태그>에 싣고, checkout은 build/inmax/<태그>(PYJAL_INMAX_SITE 루트)에 빌드한다.
+    builds = Path(os.environ.get("PYJAL_INMAX_SITE", ASSETS.parent.parent / "build/inmax"))
+    sites = {}
+    for tag in EMBEDDED_SITE_TAGS:
+        packaged = ASSETS.parent / "inmax" / "site" / tag
+        sites[tag] = str(packaged if packaged.is_dir() else builds / tag)
     return (
         "import importlib.util, os, sys\n"
         f"_same = sys.version_info[:2] == {tuple(sys.version_info[:2])!r}\n"
-        f"_site = {site!r} if _same else os.path.join({max_sites!r}, 'cp%d%d' % sys.version_info[:2])\n"
-        f"if sys.version_info[:2] == (3, 10): _site = {str(embedded)!r}\n"
+        "_tag = 'cp%d%d' % sys.version_info[:2]\n"
+        f"_site = {site!r} if _same else {sites!r}.get(_tag, os.path.join({max_sites!r}, _tag))\n"
         f"for _path in (({root!r}, _site) if _same else (_site, {root!r})):\n"
         "    if _path not in sys.path: sys.path.append(_path)\n"
         "_stamp = 0\n"
