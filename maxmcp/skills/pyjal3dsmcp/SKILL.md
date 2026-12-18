@@ -1,5 +1,5 @@
 ---
-name: 3dsmax-mcp
+name: pyjal3dsmcp
 description: Tool choices, workflows, and MAXScript pitfalls for controlling 3ds Max via MCP.
 ---
 

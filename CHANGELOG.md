@@ -1,5 +1,10 @@
 # PyJal3DSMCP 변경 이력
 
+## v3.2.0
+
+- **실행 정책 변경**. 기존 INI의 `safe_mode=true`는 이제 Python 실행을 차단하지 않습니다. 이 설정에 의존했다면 업데이트 전에 MCP 접속 권한을 확인하세요. 라이브러리 승인과 대상 프로세스 검증은 계속 적용됩니다.
+- Codex와 Claude 스킬 이름을 `pyjal3dsmcp`로 통일했습니다. 스킬을 설치하면 기존 PyJal 스킬 폴더를 이전합니다.
+
 ## v3.1.0
 
 2026-12-12 (UTC)에 공개한 정식 릴리스입니다. [릴리스 v3.1.0](https://github.com/jalnaga/PyJal3DSMCP/releases/tag/v3.1.0)

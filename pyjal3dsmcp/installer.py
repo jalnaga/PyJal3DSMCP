@@ -6,8 +6,7 @@
    ``pyjal3dsmcp.exe`` 절대 경로를 서버 실행 명령으로 쓴다. 소스는 실행 중인 checkout 루트 또는 배포 메타데이터
    (``direct_url.json``)로 정한다. ``uv``가 없거나 설치가 실패하면 아무것도 바꾸지 않고 끝난다.
    ``--editable``이면 고정 설치 없이 ``uv run --directory <checkout 루트> pyjal3dsmcp``를 등록한다.
-1. 사용자 설정: ``deploy_config(tool_profile="full")``. 설치 전에 사용자 INI가 없었을 때만 ``safe_mode``를 소문자
-   ``false``로 쓴다. 이미 있던 INI의 ``safe_mode``는 건드리지 않는다.
+1. 사용자 설정: ``deploy_config(tool_profile="code")``.
 2. Max 애플리케이션 패키지: ``deploy_application_package()``.
 3. skill: ``build_skills()``.
 4. ``--client``로 지정한 데스크톱 앱에만 등록한다. 기본 자동 등록에는 Claude Code, Gemini, Cursor, OpenCode도 포함된다.
@@ -21,7 +20,7 @@ Upstream의 ``main()``·``register_agents()``·``register_app_mcp_configs()``·`
 
 설치·업데이트는 사용자 설정 단계 전에 이전 PyJal 설치물을 지운다(``remove_previous_install``): 이전 Max 브리지
 패키지(``ApplicationPlugins\\3dsmax-mcp``), 이전 skill(``3dsmax-mcp-dev``), 실행 명령이 PyJal을 가리키는
-``3dsmax-mcp`` 등록. 이전 INI의 ``safe_mode``는 새 INI를 처음 만들 때 이어 쓴다. ``%LOCALAPPDATA%\\3dsmax-mcp``와
+``3dsmax-mcp`` 등록. ``%LOCALAPPDATA%\\3dsmax-mcp``와
 팀 프로필 기록은 사용자 데이터라 남긴다. 원본 3dsmax-mcp 서버 등록이 있으면 그 서버가 쓰는 패키지와 skill을 남기고
 그 등록은 경고와 제거 명령만 출력한다.
 
@@ -37,7 +36,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import configparser
 import contextlib
 import io
 import hashlib
@@ -68,7 +66,7 @@ INSTALL_SCRIPT = "pyjal3dsmcp-install"
 LEGACY_SERVER_NAME = "3dsmax-mcp"
 # PyJal 2.x 이하가 전역에 설치하던 skill 이름
 LEGACY_SKILL_NAME = "3dsmax-mcp-dev"
-SKILL_NAME = SERVER_NAME + "-dev"
+SKILL_NAME = SERVER_NAME
 AGENTS = ("claude", "codex", "gemini")
 DESKTOP_CLIENTS = ("claude-desktop", "codex", "chatgpt-desktop")
 AGENT_COMMAND_TIMEOUT_SECONDS = 30
@@ -436,17 +434,6 @@ def _describe_registration(item: tuple[str, Any]) -> str:
     return f"{target} 등록 ({LEGACY_SERVER_NAME})" if kind == "cli" else f"{target.label} 항목 ({target.path})"
 
 
-def legacy_safe_mode() -> str | None:
-    """이전 설정 파일에서 사용자가 고른 ``safe_mode``. 값이 없거나 알 수 없으면 None."""
-    parser = configparser.ConfigParser(inline_comment_prefixes=("#", ";"))
-    try:
-        parser.read(_legacy_config_ini(), encoding="utf-8")
-        value = parser.get("mcp", "safe_mode", fallback="").strip().lower()
-    except (OSError, ValueError, configparser.Error):
-        return None
-    return value if value in ("true", "false") else None
-
-
 def remove_previous_install(installer: Any, args: argparse.Namespace, running: list) -> bool:
     """이전 PyJal 설치물(Max 브리지 패키지·skill·PyJal을 가리키는 ``3dsmax-mcp`` 등록)을 지운다.
 
@@ -565,22 +552,6 @@ def print_manual_registration(command: list[str]) -> None:
 # ---------------------------------------------------------------------------
 
 
-def deploy_user_config(installer: Any, carried: str | None = None) -> None:
-    """Upstream 사용자 설정 단계를 실행하고, 새로 만든 INI에만 ``safe_mode``를 쓴다.
-
-    값은 이전 설치에서 사용자가 고른 ``safe_mode``(``carried``)이고 없으면 ``false``다. native bridge는 값을
-    대소문자 구분으로 비교하므로 소문자 한 단어로 쓴다(같은 줄 주석 없음).
-    """
-    existed = installer.CONFIG_DST.exists()
-    installer.deploy_config(tool_profile=upstream.CODE_TOOL_PROFILE)
-    if existed:
-        print("  safe_mode:       기존 사용자 설정 유지")
-    else:
-        value = carried or "false"
-        installer.set_ini_value(installer.CONFIG_DST, "mcp", "safe_mode", value)
-        print(f"  safe_mode:       {value} ({'이전 설치의 사용자 설정' if carried else '새 사용자 설정'})")
-
-
 def _version(distribution: str) -> str:
     try:
         return metadata.version(distribution)
@@ -694,7 +665,7 @@ def install(args: argparse.Namespace) -> int:
 
     args.report["changed"] = True
     previous_ok = remove_previous_install(installer, args, running)
-    deploy_user_config(installer, legacy_safe_mode())
+    installer.deploy_config(tool_profile=upstream.CODE_TOOL_PROFILE)
     if args.profile:
         team_cli.link(args.profile)
     profile = team_cli.show()
@@ -713,6 +684,7 @@ def install(args: argparse.Namespace) -> int:
         if args.skill in ("both", "project"):
             src = installer.SKILL_SRC
             dest = Path.cwd() / ".agents/skills" / SKILL_NAME
+            installer.migrate_skill(dest)
             dest.mkdir(parents=True, exist_ok=True)
             for file in src.glob("*.md"):
                 shutil.copy2(file, dest / file.name)

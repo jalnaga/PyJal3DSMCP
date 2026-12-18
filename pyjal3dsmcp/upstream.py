@@ -9,14 +9,6 @@ from typing import Any
 CODE_TOOL_PROFILE = "code"
 
 
-class SafeModeEnabled(RuntimeError):
-    """관리형 Python 실행을 보낼 수 없도록 설정된 경우입니다."""
-
-    code = "SAFE_MODE"
-    retryable = False
-    details = {"request_sent": False}
-
-
 def load_server() -> ModuleType:
     """PyJal에 포함된 MCP 서버를 불러옵니다."""
     from maxmcp import server
@@ -35,10 +27,6 @@ def run_python_in_max(code: str, expected_pid: int) -> Any:
     """DLEL 실행을 지정한 Max에 한 번 전송하고 Python 응답을 읽습니다."""
     from maxmcp.core.max_client import expect_pid
     from maxmcp.tools.system.execute import execute_python
-    from maxmcp.user_config import configured_value
-
-    if configured_value("safe_mode", ("true", "false")) == "true":
-        raise SafeModeEnabled("PyJal 설정의 safe_mode로 인해 Python을 전송하지 않았습니다.")
     with expect_pid(expected_pid):
         raw = execute_python(code)
     if isinstance(raw, str):

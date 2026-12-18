@@ -9,7 +9,7 @@ from typing import Any
 from ...server import mcp
 
 
-_SKILLS = Path(__file__).resolve().parents[2] / "skills" / "3dsmax-mcp-dev"
+_SKILLS = Path(__file__).resolve().parents[2] / "skills" / "pyjal3dsmcp"
 _MAX_YEAR = 2024
 _BUILTIN_NAMES = {"maxscript", "pymxs", "3ds max", "3dsmax", "builtin"}
 _AUTODESK_HELP = "https://help.autodesk.com/cloudhelp/2024/ENU/MAXScript-Help/"
@@ -39,7 +39,7 @@ def find_max_reference(max_year: int, keyword: str, plugin: str = "MAXScript",
         result["missing"] = ["요청한 플러그인 버전과 3ds Max 2024 기본 API 버전이 일치하지 않습니다."]
         return result
     result["sources"] = [
-        {"kind": "bundled", "version": "v2.0.1", "path": "maxmcp/skills/3dsmax-mcp-dev"},
+        {"kind": "bundled", "version": "v2.0.1", "path": "maxmcp/skills/pyjal3dsmcp"},
         {"kind": "autodesk_help", "version": "2024", "url": _AUTODESK_HELP},
         {"kind": "autodesk_help", "version": "2024", "url": _INMAX_PYTHON_HELP},
     ]

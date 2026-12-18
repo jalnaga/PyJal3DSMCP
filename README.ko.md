@@ -6,10 +6,10 @@
 
 ## Windows 배포물 설치
 
-[v3.1.0 릴리스](https://github.com/jalnaga/PyJal3DSMCP/releases/tag/v3.1.0)에서 `PyJal3DSMCP-3.1.0-windows-x64-python3.13.zip`을 받습니다. SHA-256을 릴리스 노트의 값과 대조한 뒤 새 폴더에 압축을 풉니다. 압축을 푼 `SHA256SUMS`에는 배포물 내부 파일의 체크섬이 있습니다.
+[v3.2.0 릴리스](https://github.com/jalnaga/PyJal3DSMCP/releases/tag/v3.2.0)에서 `PyJal3DSMCP-3.2.0-windows-x64-python3.13.zip`을 받습니다. SHA-256을 릴리스 노트의 값과 대조한 뒤 새 폴더에 압축을 풉니다. 압축을 푼 `SHA256SUMS`에는 배포물 내부 파일의 체크섬이 있습니다.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\PyJal3DSMCP-3.1.0-windows-x64-python3.13.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\PyJal3DSMCP-3.2.0-windows-x64-python3.13.zip
 ```
 
 작업을 저장하고 Max를 닫은 뒤 풀어 놓은 폴더에서 PowerShell을 실행합니다.

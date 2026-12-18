@@ -6,10 +6,10 @@ PyJal3DSMCP provides command discovery, viewport capture and managed Python libr
 
 ## Install a Windows release
 
-Download `PyJal3DSMCP-3.1.0-windows-x64-python3.13.zip` from the [v3.1.0 release](https://github.com/jalnaga/PyJal3DSMCP/releases/tag/v3.1.0). Compare its SHA-256 with the value in the release notes, then extract it to a new directory. The extracted `SHA256SUMS` lists checksums for the files inside the bundle.
+Download `PyJal3DSMCP-3.2.0-windows-x64-python3.13.zip` from the [v3.2.0 release](https://github.com/jalnaga/PyJal3DSMCP/releases/tag/v3.2.0). Compare its SHA-256 with the value in the release notes, then extract it to a new directory. The extracted `SHA256SUMS` lists checksums for the files inside the bundle.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\PyJal3DSMCP-3.1.0-windows-x64-python3.13.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\PyJal3DSMCP-3.2.0-windows-x64-python3.13.zip
 ```
 
 Save your work and close 3ds Max before installing. Open PowerShell in the extracted directory.

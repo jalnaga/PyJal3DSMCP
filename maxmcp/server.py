@@ -116,7 +116,7 @@ SKILL_RESOURCE_URI = "resource://3dsmax-mcp/skill"
 def _find_skill_file() -> Path:
     """Locate SKILL.md: bundled inside the package in a wheel, repo root in a checkout."""
     pkg = Path(__file__).resolve().parent
-    relative = Path("skills") / "3dsmax-mcp-dev" / "SKILL.md"
+    relative = Path("skills") / "pyjal3dsmcp" / "SKILL.md"
     for base in (pkg, pkg.parent):
         candidate = base / relative
         if candidate.is_file():

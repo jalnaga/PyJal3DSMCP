@@ -9,7 +9,7 @@
 3. `library_search(query="agentapi <검색어>")`로 검색하고 `library_describe(api_id=...)`로 서명·docstring·소스·접근 경로·revision을 읽습니다. 적합한 에이전트 함수가 있으면 우선 사용합니다.
 4. `library_execute`에 정확한 라이브러리 ID, PID, `expected_source_revision`, 호출을 구별할 `operation_id`, 짧은 Python 코드를 전달합니다. JSON으로 표현 가능한 반환값을 `result`에 대입합니다. 같은 Max 인스턴스와 라이브러리에서 이미 접수한 `operation_id`는 다시 실행되지 않습니다.
 
-`library_attach`, `library_scan`, `library_probe`, `library_execute`는 Python bridge를 사용하므로 `safe_mode=false`가 필요합니다. 설정은 사용자에게 확인하며 자동으로 바꾸지 않습니다. PID와 프로세스 시작 시각을 함께 확인하므로 Max를 다시 시작하면 새 인스턴스로 취급합니다.
+`library_attach`, `library_scan`, `library_probe`, `library_execute`는 PID와 프로세스 시작 시각을 함께 확인하므로 Max를 다시 시작하면 새 인스턴스로 취급합니다.
 
 첫 일반 `library_*` 호출과 매 `library_attach`는 신뢰 루트에서 발견한 표면의 ID와 실제 원본 경로가 기존 등록과 일치하면 표면 색인을 갱신합니다. 첫 성공한 attach의 `auto_migrated`에 승격된 ID가 한 번 표시됩니다. 변경 전 상태는 `library_diagnose_surfaces`로 확인할 수 있습니다. 이 진단은 Max 연결이나 카탈로그 쓰기 없이 등록 경로와 발견 경로를 비교합니다.
 
@@ -54,7 +54,7 @@
 | `unavailable` / `LIBRARY_STALE` | 원본 위치·상태 확인, 원본 복원 후 재색인 |
 | `TEAM_TRUST_ROOT_UNAVAILABLE` | 프로필의 루트를 읽을 수 없음. 복사본·공유 위치 복원 후 재호출 |
 | `LIBRARY_DISABLED` / `LIBRARY_NOT_APPROVED` | 대상 인스턴스 활성화·사용자 승인 확인 |
-| `SAFE_MODE` / `TARGET_MISMATCH` | 사용자에게 설정·대상 상태 확인, 자동 변경·대상 전환 금지 |
+| `TARGET_MISMATCH` | 사용자에게 대상 상태 확인, 자동 대상 전환 금지 |
 | `OPERATION_IN_PROGRESS` | 진행 중 관리형 호출이 끝난 뒤 확인 |
 | `PYTHON_ERROR` | `error.details.agent_error`가 있으면 `{code, message, details}`를 먼저 읽고 traceback 확인 |
 

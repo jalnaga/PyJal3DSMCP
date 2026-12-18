@@ -360,8 +360,8 @@ def deploy_config(tool_profile: str = TOOL_PROFILES[0]) -> bool:
     return True
 
 
-SKILL_NAME = BUNDLE_PACKAGE_NAME + "-dev"
-SKILL_SRC = ROOT / "skills" / "3dsmax-mcp-dev"
+SKILL_NAME = BUNDLE_PACKAGE_NAME
+SKILL_SRC = ROOT / "skills" / "pyjal3dsmcp"
 
 
 def skill_destinations(target: str) -> list[Path]:
@@ -371,8 +371,23 @@ def skill_destinations(target: str) -> list[Path]:
     return {"local": local, "both": local + home}.get(target, home)
 
 
+def migrate_skill(dest: Path) -> None:
+    """Keep local references when upgrading the old PyJal skill."""
+    old = dest.with_name(SKILL_NAME + "-dev")
+    guide = old / "SKILL.md"
+    if old.is_symlink() or old.is_junction() or guide.is_symlink() or not guide.is_file():
+        return
+    name = guide.read_text(encoding="utf-8-sig").splitlines()[:5]
+    if not any(line in ("name: " + old.name, "name: 3dsmax-mcp") for line in name):
+        return
+    if not dest.exists():
+        old.rename(dest)
+    else:
+        guide.rename(old / "SKILL.md.bak")
+
+
 def install_skill(skip_skill: bool = False) -> bool:
-    """Copy the skill and its references (the .md files of skills/3dsmax-mcp-dev) to where agents read them."""
+    """Copy the skill and its references (the .md files of skills/pyjal3dsmcp) to where agents read them."""
     print("\n[3/4] Agent skill")
     if skip_skill:
         print("  SKIP (--skip-skill)")
@@ -395,6 +410,7 @@ def install_skill(skip_skill: bool = False) -> bool:
             # An install before 0.5 left a link here; files copied into it would land in its target.
             if dest.is_symlink() or dest.is_junction():
                 dest.unlink()
+            migrate_skill(dest)
             dest.mkdir(parents=True, exist_ok=True)
             for file in files:
                 shutil.copy2(file, dest / file.name)

@@ -76,7 +76,6 @@ def library_scan(expected_pid: int) -> dict[str, Any]:
     경로별 발견 근거, sys.path 순서, 로드 여부, 기존 등록 ID, 등록 가능한 source_path와
     미지원 사유 및 부분 실패 warnings를 반환한다. 후보를 선택한 뒤 library_register로 등록한다.
     단일 파일·native·namespace·ZIP은 발견하되 단독 등록 경로를 제공하지 않는다.
-    Upstream Python bridge를 사용하므로 safe_mode=false가 필요하며 설정을 자동 변경하지 않는다.
     PID·시작 시각 검증과 기존 bridge 오류를 보존하며 실패한 요청을 자동 재전송하지 않는다.
     """
     return _runtime().scan(expected_pid)
@@ -214,10 +213,10 @@ def library_probe(
     mode="find_spec" locates modules without running their code. mode="import" imports them,
     which runs module top-level code and can have side effects; it needs approved_for_import.
     A module already loaded from another path is reported as a conflict and never replaced or
-    reloaded. Runs through execute_python, so the bridge needs safe_mode=false.
+    reloaded. Runs through execute_python.
     Errors: LIBRARY_DISABLED, LIBRARY_NOT_APPROVED, LIBRARY_PRECONDITION_UNMET, LIBRARY_STALE,
     LIBRARY_IMPORT_FAILED, LIBRARY_VERSION_CONFLICT, RUNTIME_RESTART_REQUIRED, TARGET_MISMATCH,
-    OPERATION_IN_PROGRESS, and bridge errors such as SAFE_MODE or BLOCKED_BY_DIALOG.
+    OPERATION_IN_PROGRESS, and bridge errors such as BLOCKED_BY_DIALOG.
     """
     return _runtime().probe(library_id, expected_pid, mode=mode)
 
@@ -235,8 +234,8 @@ def library_execute(
     Before sending, checks registration, the binding, approved_for_import and approved_for_execution,
     the target instance and expected_source_revision (see library_list). The library is prepared like
     library_probe(mode="import"), then the code runs once in a fresh namespace on Max's main thread with
-    undo, like execute_python (assign `result` to return a JSON-compatible value). Requires bridge
-    safe_mode=false. A failed or lost call is never resent: after REQUEST_OUTCOME_UNKNOWN, MAX_BUSY or
+    undo, like execute_python (assign `result` to return a JSON-compatible value).
+    A failed or lost call is never resent: after REQUEST_OUTCOME_UNKNOWN, MAX_BUSY or
     BLOCKED_BY_DIALOG inspect the scene before deciding on a new operation. An operation_id is accepted once
     per library and Max instance. A repeated ID is rejected with DUPLICATE_OPERATION. One managed call
     runs per Max instance at a time.
@@ -290,8 +289,8 @@ def library_attach(expected_pid: int) -> dict[str, Any]:
     reported as TEAM_TRUST_ROOT_UNAVAILABLE in warnings and recovers when it returns. Libraries under a trust root and team
     profile libraries are enabled for this instance (nothing is sent to Max; a top-level module clash is
     reported in enable_error); other libraries are never enabled or approved. unregistered_loaded lists
-    loaded modules without a catalog entry (not registered). Uses the Python bridge, so safe_mode=false is
-    required; bridge errors are returned unchanged and nothing is resent or changed.
+    loaded modules without a catalog entry (not registered).
+    Bridge errors are returned unchanged and nothing is resent or changed.
     Errors: INVALID_ARGUMENT, TARGET_UNAVAILABLE, TARGET_MISMATCH and bridge errors.
     """
     runtime = _runtime()
